@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sell-It Ad Drafter</title>
+<meta name="claude:search" content="A tool for writing classified ads to sell your used personal items. Enter the item, its condition, price and details, optionally add photos, and Claude drafts a title, description and hashtags for marketplaces like Facebook Marketplace, Carousell, Mudah or eBay. Styled like a bright yellow for-sale flyer with tear-off tabs. It can also copy the prompt for ChatGPT, Gemini or another AI and load the pasted reply. Also called a listing writer or marketplace post generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: friendly, quick, practical — a neighbour helping you sell.
+   IDEA: the paper "FOR SALE" flyer taped to a noticeboard, with tear-off tabs.
+   PICTURE: the live ad itself, drawn as that flyer, beside the form.
+   COLOUR and TYPE: sticker yellow field, black ink, hot coral accent; Archivo 900 + Inter.
+   LAYOUT: yellow band; form column left, flyer right; stacks on phones as title, flyer, form. */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffd23f,#1a1708);--paper:light-dark(#fffdf6,#24211a);--ink:light-dark(#141414,#f5f1e4);
+--soft:light-dark(#5b5545,#b9b29c);--line:light-dark(#141414,#4a4434);--acc:#ff4f5e;--field:light-dark(#fff,#2c2920);--tab:light-dark(#fff8dc,#2c2920)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font:900 clamp(32px,5vw,52px)/1.05 Archivo,Inter,sans-serif;margin:0 0 6px;text-wrap:balance;letter-spacing:-.01em}
+.lede{margin:0 0 24px;max-width:60ch;color:var(--soft)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(20px,3vw,40px);align-items:start}
+.card{background:var(--paper);border:2px solid var(--line);border-radius:14px;padding:clamp(16px,2.4vw,26px);box-shadow:6px 6px 0 var(--line)}
+label{display:block;font-weight:600;font-size:14px;margin:0 0 4px}
+.f{margin-bottom:14px}.row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+input,select,textarea{width:100%;font:16px Inter,sans-serif;color:var(--ink);background:var(--field);border:1.5px solid var(--line);border-radius:9px;padding:10px 12px;min-height:44px}
+textarea{resize:vertical;min-height:84px}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.hint{font-size:13px;color:var(--soft);margin-top:3px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:var(--field);color:var(--ink);border-radius:999px;padding:8px 14px;min-height:40px;font:500 14px Inter;cursor:pointer}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+button.go{width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;background:var(--acc);color:#fff;font:800 18px Archivo,Inter;cursor:pointer;box-shadow:4px 4px 0 var(--line);transition:transform .08s}
+button.go:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--line)}
+button.go:disabled{opacity:.6;cursor:wait}
+.btn{border:1.5px solid var(--line);background:var(--field);color:var(--ink);border-radius:9px;min-height:44px;padding:0 14px;font:600 14px Inter;cursor:pointer}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs div{position:relative}.thumbs img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1.5px solid var(--line);display:block}
+.thumbs button{position:absolute;top:-8px;right:-8px;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--line);background:var(--paper);color:var(--ink);cursor:pointer;font-size:13px;line-height:1;padding:0}
+/* flyer */
+.flyer{position:sticky;top:16px;background:var(--paper);border:2px solid var(--line);border-radius:4px;box-shadow:8px 8px 0 var(--line);transform:rotate(.6deg)}
+.tape{position:absolute;top:-14px;left:50%;width:120px;height:28px;margin-left:-60px;background:rgba(255,255,255,.55);border:1px solid rgba(0,0,0,.12);transform:rotate(-3deg)}
+.fbody{padding:clamp(18px,3vw,30px)}
+.fs{display:inline-block;background:var(--acc);color:#fff;font:900 15px Archivo;padding:4px 10px;border-radius:4px;transform:rotate(-2deg)}
+.ftitle{font:900 clamp(26px,3.4vw,38px)/1.08 Archivo,Inter;margin:12px 0 6px;text-wrap:balance;overflow-wrap:anywhere}
+.fprice{font:900 clamp(30px,4vw,44px)/1 Archivo;color:var(--acc);white-space:nowrap}
+.fprice small{font:600 14px Inter;color:var(--soft);margin-left:8px}
+.fdesc{white-space:pre-wrap;margin:16px 0;overflow-wrap:anywhere}
+.ftags{color:var(--soft);font-size:14px;overflow-wrap:anywhere}
+.tips{border-top:2px dashed var(--line);margin-top:16px;padding-top:12px;font-size:14px}
+.tips b{font-family:Archivo}
+.tabs{display:flex;border-top:2px dashed var(--line)}
+.tabs span{flex:1;border-right:2px dashed var(--line);padding:10px 2px;writing-mode:vertical-rl;transform:rotate(180deg);font:600 12px Inter;text-align:center;background:var(--tab);height:118px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.tabs span:first-child{border-right:0}
+.tools{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.empty{color:var(--soft)}
+.status{font-size:14px;margin-top:10px;min-height:22px;color:var(--soft)}
+.vars{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.saved{margin-top:28px}
+.saved h2{font:800 22px Archivo;margin:0 0 10px}
+.slist{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.sitem{background:var(--paper);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.sitem button{flex:none}
+.sitem .t{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;background:none;border:0;color:var(--ink);text-align:left;padding:0;min-height:44px;flex:1}
+.note{font-size:13px;color:var(--soft);margin-top:10px}
+.alt{border-top:2px dashed var(--line);margin-top:16px;padding-top:12px}
+.alt .hint{margin:0 0 10px}
+.paste{margin-top:12px}.paste summary{cursor:pointer;font-weight:600;font-size:14px;min-height:44px;display:flex;align-items:center}
+.paste textarea{margin:6px 0 10px;min-height:120px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}.flyer{position:relative;top:0;order:-1;transform:none}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr)}.tabs span{height:96px}}
+@media(prefers-reduced-motion:reduce){button.go{transition:none}.flyer{transform:none}}
+</style>
+</head>
+<body>
+<main class="band"><div class="wrap">
+<h1>Write a for-sale ad in a minute</h1>
+<p class="lede">Tell it what you're selling. Claude drafts a title, a description and hashtags. Edit anything on the flyer, then copy it into your marketplace.</p>
+
+<div class="grid">
+<form class="card" id="form" autocomplete="off">
+  <div class="f"><label for="item">What are you selling?</label>
+    <input id="item" placeholder="e.g. IKEA Poäng armchair, birch, beige cushion" required></div>
+  <div class="row">
+    <div class="f"><label for="cond">Condition</label>
+      <select id="cond"><option>Brand new (sealed)</option><option>Like new</option><option selected>Good, lightly used</option><option>Fair, visible wear</option><option>For parts / not working</option></select></div>
+    <div class="f"><label for="price">Asking price</label>
+      <input id="price" inputmode="decimal" placeholder="e.g. RM 120"></div>
+  </div>
+  <div class="row">
+    <div class="f"><label for="nego">Price</label>
+      <select id="nego"><option>Negotiable</option><option>Firm</option><option>Open to offers</option></select></div>
+    <div class="f"><label for="loc">Area / pickup</label>
+      <input id="loc" placeholder="e.g. Shah Alam, self-pickup"></div>
+  </div>
+  <div class="f"><label for="det">Details</label>
+    <textarea id="det" placeholder="Brand, model, size, age, what's included, why you're selling, any flaws…"></textarea>
+    <div class="hint">Mention any flaws honestly. Buyers trust it, and it saves arguments at pickup.</div></div>
+  <div class="f"><label id="platL">Where will you post it?</label>
+    <div class="chips" id="plat" role="group" aria-labelledby="platL"></div></div>
+  <div class="row">
+    <div class="f"><label for="tone">Tone</label>
+      <select id="tone"><option>Friendly</option><option>Short &amp; to the point</option><option>Detailed</option><option>Enthusiastic</option></select></div>
+    <div class="f"><label for="lang">Language</label>
+      <select id="lang"><option>English</option><option>Bahasa Melayu</option><option>English + Bahasa Melayu</option><option>中文 (Chinese)</option></select></div>
+  </div>
+  <div class="f" id="photoF" hidden><label for="pics">Photos (optional)</label>
+    <input type="file" id="pics" accept="image/jpeg,image/png,image/webp,image/gif" multiple>
+    <div class="hint">Claude looks at them to spot details you didn't mention.</div>
+    <div class="thumbs" id="thumbs"></div></div>
+  <button class="go" id="go" type="submit">Draft my ad</button>
+  <div class="status" id="status" role="status"></div>
+  <div class="alt">
+    <p class="hint">Prefer ChatGPT, Gemini or another AI? Copy the prompt, paste it there, then paste the reply below.</p>
+    <button class="btn" type="button" id="cPrompt">Copy prompt for another AI</button>
+    <details class="paste" id="pasteD"><summary>Paste a reply from another AI</summary>
+      <label for="pasteT" class="sr">Reply from another AI</label>
+      <textarea id="pasteT" placeholder="Paste the whole reply here"></textarea>
+      <button class="btn" type="button" id="pasteGo">Put it on the flyer</button>
+    </details>
+  </div>
+</form>
+
+<section class="flyer" aria-label="Your ad">
+  <div class="tape"></div>
+  <div class="fbody">
+    <div class="vars" id="vars"></div>
+    <span class="fs">FOR SALE</span>
+    <div class="ftitle" id="oTitle" contenteditable="true" spellcheck="true">Your title appears here</div>
+    <div class="fprice" id="oPrice">—</div>
+    <div class="fdesc" id="oDesc" contenteditable="true" spellcheck="true"><span class="empty">Fill in the form and press “Draft my ad”. The description shows up here, and you can click into it to edit.</span></div>
+    <div class="ftags" id="oTags" contenteditable="true"></div>
+    <div class="tips" id="oTips" hidden></div>
+    <div class="tools">
+      <button class="btn" type="button" id="cAll">Copy whole ad</button>
+      <button class="btn" type="button" id="cTitle">Copy title</button>
+      <button class="btn" type="button" id="cDesc">Copy description</button>
+      <button class="btn" type="button" id="save">Save draft</button>
+    </div>
+    <div class="note" id="count"></div>
+  </div>
+  <div class="tabs" id="tabs" aria-hidden="true"></div>
+</section>
+</div>
+
+<div class="saved" id="savedW" hidden><h2>Saved drafts</h2><div class="slist" id="slist"></div>
+<p class="note">Saved only in this browser.</p></div>
+</div></main>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const PLATS=['Facebook Marketplace','Carousell','Mudah.my','Shopee','eBay','WhatsApp / Telegram','Instagram'];
+let plat='Facebook Marketplace',photos=[],variants=[],cur=0,sample=null,canImg=false;
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const FIELDS=['item','cond','price','nego','loc','det','tone','lang'];
+
+$('plat').innerHTML=PLATS.map(p=>`<button type="button" class="chip" aria-pressed="${p===plat}" data-p="${esc(p)}">${esc(p)}</button>`).join('');
+$('plat').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;plat=b.dataset.p;
+  for(const c of $('plat').children)c.setAttribute('aria-pressed',c.dataset.p===plat);remember()});
+
+// remember the form between visits
+const form0=store.get('adf.form',null);
+if(form0){FIELDS.forEach(f=>{if(form0[f]!=null)$(f).value=form0[f]});if(form0.plat&&PLATS.includes(form0.plat)){plat=form0.plat;for(const c of $('plat').children)c.setAttribute('aria-pressed',c.dataset.p===plat)}}
+function vals(){const o={plat};FIELDS.forEach(f=>o[f]=$(f).value.trim());return o}
+function remember(){store.set('adf.form',vals())}
+$('form').addEventListener('input',remember);
+
+function priceLine(v){return v.price?v.price:'Price on request'}
+function showPrice(v){$('oPrice').innerHTML=esc(priceLine(v))+(v.price?`<small>${esc(v.nego)}</small>`:'')}
+
+function render(){
+  const a=variants[cur];if(!a)return;
+  $('oTitle').textContent=a.title||'';
+  $('oDesc').textContent=a.description||'';
+  $('oTags').textContent=(a.hashtags||[]).map(h=>h.startsWith('#')?h:'#'+h.replace(/\s+/g,'')).join(' ');
+  const t=[];if(a.price_tip)t.push(`<p><b>Price check:</b> ${esc(a.price_tip)}</p>`);
+  if(a.photo_tip)t.push(`<p><b>Photos:</b> ${esc(a.photo_tip)}</p>`);
+  $('oTips').innerHTML=t.join('');$('oTips').hidden=!t.length;
+  $('vars').innerHTML=variants.length>1?variants.map((_,i)=>`<button type="button" class="chip" aria-pressed="${i===cur}" data-i="${i}">Version ${i+1}</button>`).join(''):'';
+  showPrice(a.v||vals());tabs();count();
+}
+$('vars').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;syncEdits();cur=+b.dataset.i;render()});
+function syncEdits(){const a=variants[cur];if(!a)return;a.title=$('oTitle').textContent.trim();a.description=$('oDesc').innerText.trim();
+  a.hashtags=$('oTags').textContent.split(/\s+/).filter(Boolean)}
+function tabs(){const v=vals();const txt=(v.item||'Item')+' · '+priceLine(v);$('tabs').innerHTML=Array.from({length:8},()=>`<span>${esc(txt)}</span>`).join('')}
+function count(){const t=$('oTitle').textContent.trim().length,d=$('oDesc').innerText.trim().length;
+  $('count').textContent=`Title ${t} characters · description ${d} characters`+(plat==='eBay'&&t>80?' · eBay titles allow 80 characters':'')}
+['oTitle','oDesc','oTags'].forEach(id=>$(id).addEventListener('input',count));
+
+function adText(){syncEdits();const a=variants[cur]||{},v=a.v||vals();
+  return [$('oTitle').textContent.trim(),'',priceLine(v)+(v.price?' ('+v.nego+')':''),'',$('oDesc').innerText.trim(),'',$('oTags').textContent.trim()].join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+async function copy(txt,btn){const o=btn.textContent;try{await navigator.clipboard.writeText(txt);btn.textContent='Copied ✓'}catch(e){btn.textContent='Copy blocked — select the text'}setTimeout(()=>btn.textContent=o,1600)}
+$('cAll').onclick=e=>copy(adText(),e.currentTarget);
+$('cTitle').onclick=e=>copy($('oTitle').textContent.trim(),e.currentTarget);
+$('cDesc').onclick=e=>copy($('oDesc').innerText.trim(),e.currentTarget);
+
+// offline fallback writer
+function template(v){
+  const item=v.item||'Item';const lines=[];
+  lines.push(`Selling my ${item}${v.cond?` in ${v.cond.toLowerCase()} condition`:''}.`);
+  if(v.det)lines.push('',v.det);
+  lines.push('',`• Condition: ${v.cond}`,`• Price: ${priceLine(v)}${v.price?` (${v.nego.toLowerCase()})`:''}`);
+  if(v.loc)lines.push(`• Pickup: ${v.loc}`);
+  lines.push('','Message me if you have questions or want more photos. First come, first served.');
+  const tags=item.split(/[\s,]+/).filter(w=>w.length>2).slice(0,4).map(w=>'#'+w.replace(/[^\p{L}\p{N}]/gu,'').toLowerCase());
+  return {title:`${item} – ${v.cond}${v.price?' – '+v.price:''}`.slice(0,80),description:lines.join('\n'),hashtags:[...tags,'#forsale','#preloved'],v};
+}
+
+// photos
+async function shrink(file){const img=await createImageBitmap(file);const s=Math.min(1,1024/Math.max(img.width,img.height));
+  const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  return new Promise(r=>c.toBlob(r,'image/jpeg',.82))}
+$('pics').addEventListener('change',async e=>{for(const f of [...e.target.files].slice(0,4-photos.length)){try{const b=await shrink(f);photos.push({b,u:URL.createObjectURL(b)})}catch(err){}}
+  e.target.value='';drawThumbs()});
+function drawThumbs(){$('thumbs').innerHTML=photos.map((p,i)=>`<div><img src="${p.u}" alt="Photo ${i+1}"><button type="button" data-x="${i}" aria-label="Remove photo ${i+1}">×</button></div>`).join('')}
+$('thumbs').addEventListener('click',e=>{const b=e.target.closest('[data-x]');if(!b)return;URL.revokeObjectURL(photos[+b.dataset.x].u);photos.splice(+b.dataset.x,1);drawThumbs()});
+
+function prompt(v,n,ext){return `You write classified ads for people selling their own used personal items.
+Write ${n} distinct versions of an ad for this item. Each version should differ in angle (e.g. one practical, one highlighting value, one story/reason-for-selling).
+
+Item: ${v.item}
+Condition: ${v.cond}
+Asking price: ${v.price||'not given'} (${v.nego})
+Area / pickup: ${v.loc||'not given'}
+Seller's details: ${v.det||'none'}
+Platform: ${v.plat}
+Tone: ${v.tone}
+Language: ${v.lang}
+${photos.length&&!ext?`${photos.length} photo(s) of the item are attached: use visible details (colour, brand, accessories, wear) but don't invent anything you can't see or weren't told.`:''}
+
+Rules:
+- Title: under 70 characters, lead with brand/model and the key selling point; suits ${v.plat} conventions.
+- Description: short paragraphs or bullet points with "• ", scannable on a phone. Include condition and any flaws honestly, what's included, pickup/delivery info if given, and a clear call to action. Do NOT invent specs, dimensions, warranty or receipts the seller didn't mention. Don't repeat the price inside the description more than once.
+- Hashtags: 4–8 relevant, lowercase, ${v.plat==='eBay'?'(eBay doesn\'t use hashtags, so give search keywords instead)':'suited to the platform'}.
+- price_tip: one sentence on whether the asking price seems reasonable for this item and condition, or how to price it if none given. Be cautious; say it's a rough guide.
+- photo_tip: one short sentence on which photo shots would help this listing sell.
+
+Reply with ONLY JSON, no prose: {"versions":[{"title":"","description":"","hashtags":[""],"price_tip":"","photo_tip":""}]}`}
+
+function parse(text){const m=text.match(/\{[\s\S]*\}/);if(!m)throw new Error('no json');const j=JSON.parse(m[0]);
+  const arr=Array.isArray(j.versions)?j.versions:[j];return arr.filter(x=>x&&typeof x.title==='string').map(x=>({title:String(x.title),description:String(x.description||''),hashtags:Array.isArray(x.hashtags)?x.hashtags.map(String):[],price_tip:x.price_tip?String(x.price_tip):'',photo_tip:x.photo_tip?String(x.photo_tip):''}))}
+
+$('form').addEventListener('submit',async e=>{
+  e.preventDefault();const v=vals();if(!v.item){$('item').focus();return}
+  remember();
+  if(!sample){variants=[template(v)];cur=0;render();$('status').textContent='Drafted from a simple template (Claude isn\'t available in this view).';return}
+  $('go').disabled=true;$('go').textContent='Writing…';$('status').textContent='Claude is writing three versions…';
+  try{
+    const opts={modelTier:'default',cache:false};if(photos.length&&canImg)opts.images=photos.map(p=>p.b);
+    const r=await sample(prompt(v,3),opts);
+    const out=parse(r.text);if(!out.length)throw new Error('empty');
+    variants=out.map(x=>({...x,v}));cur=0;render();$('status').textContent='Done. Click the flyer text to tweak it, or switch versions above.';
+  }catch(err){
+    if(err&&err.code==='not_granted'){sample=null}
+    variants=[template(v)];cur=0;render();
+    $('status').textContent=err&&err.code==='rate_limited'?'Claude is busy right now. Here\'s a template draft; try again in a minute.':'Couldn\'t reach Claude, so here\'s a template draft instead.';
+  }finally{$('go').disabled=false;$('go').textContent='Draft my ad'}
+});
+
+// other AIs: copy prompt out, paste reply back
+$('cPrompt').onclick=e=>{const v=vals();if(!v.item){$('item').focus();$('status').textContent='Say what you\'re selling first.';return}
+  remember();copy(prompt(v,3,true),e.currentTarget);$('pasteD').open=true;
+  $('status').textContent='Prompt copied. Paste it into ChatGPT, Gemini or similar, then paste the reply below.'};
+function loose(text){const lines=text.replace(/\r/g,'').split('\n').map(l=>l.replace(/^[#*\s]*(title|tajuk)\s*[:：]\s*/i,'').replace(/^\*\*|\*\*$/g,''));
+  const i=lines.findIndex(l=>l.trim());if(i<0)return null;
+  const tags=(text.match(/#[\p{L}\p{N}_]+/gu)||[]).filter((t,j,a)=>a.indexOf(t)===j);
+  const desc=lines.slice(i+1).join('\n').replace(/#[\p{L}\p{N}_]+/gu,'').replace(/\*\*/g,'').replace(/\n{3,}/g,'\n\n').trim();
+  return {title:lines[i].trim(),description:desc,hashtags:tags,price_tip:'',photo_tip:''}}
+$('pasteGo').onclick=()=>{const t=$('pasteT').value.trim();if(!t){$('pasteT').focus();return}
+  const v=vals();let out=[];try{out=parse(t)}catch(e){}
+  if(!out.length){const l=loose(t);if(l)out=[l]}
+  if(!out.length)return;variants=out.map(x=>({...x,v}));cur=0;render();
+  $('status').textContent=out.length>1?`Loaded ${out.length} versions from the pasted reply.`:'Loaded the pasted reply onto the flyer.';
+  $('oTitle').scrollIntoView({behavior:'smooth',block:'center'})};
+
+// saved drafts
+function drawSaved(){const s=store.get('adf.saved',[]);$('savedW').hidden=!s.length;
+  $('slist').innerHTML=s.map((d,i)=>`<div class="sitem"><button type="button" class="t" data-o="${i}">${esc(d.title||'Untitled')}</button><button type="button" class="btn" data-d="${i}" aria-label="Delete draft">Delete</button></div>`).join('')}
+$('save').onclick=e=>{if(!variants[cur])return;syncEdits();const s=store.get('adf.saved',[]);s.unshift({...variants[cur],at:Date.now()});store.set('adf.saved',s.slice(0,30));drawSaved();
+  const b=e.currentTarget;b.textContent='Saved ✓';setTimeout(()=>b.textContent='Save draft',1400)};
+$('slist').addEventListener('click',e=>{const s=store.get('adf.saved',[]);const o=e.target.closest('[data-o]'),d=e.target.closest('[data-d]');
+  if(o){variants=[s[+o.dataset.o]];cur=0;render();$('oTitle').scrollIntoView({behavior:'smooth',block:'center'})}
+  if(d){s.splice(+d.dataset.d,1);store.set('adf.saved',s);drawSaved()}});
+drawSaved();tabs();showPrice(vals());
+$('price').addEventListener('input',()=>{showPrice(vals());tabs()});$('item').addEventListener('input',tabs);$('nego').addEventListener('change',()=>showPrice(vals()));
+
+(async()=>{try{if(!window.claude)return;const s=await window.claude.use('sample');if(!s)return;sample=s;
+  try{canImg=!!(await s.limits()).images}catch(e){}if(canImg)$('photoF').hidden=false}catch(e){}})();
+}
+</script>
+</body>
+</html>
